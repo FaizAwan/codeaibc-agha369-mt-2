@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory — Mr. Twelve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <button class="nav-toggle" aria-label="Open menu">Menu</button>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="inventory.html">Inventory</a></li>
+        <li><a href="add-item.html">Add item</a></li>
+        <li><a href="customers.html">Customers</a></li>
+        <li><a href="add-customer.html">New sale</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="container section">
+  <div class="section-head">
+    <div>
+      <h1>Inventory</h1>
+      <p>Everything currently in stock, with cash and twelve-instalment prices.</p>
+    </div>
+    <a class="btn btn-primary" href="add-item.html">Add inventory item</a>
+  </div>
+
+  <div class="toolbar">
+    <label class="visually-hidden" for="search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search items</label>
+    <input type="text" id="search" placeholder="Search by name, category or type">
+    <select id="category" aria-label="Filter by category">
+      <option value="">All categories</option>
+      <option value="appliance">Appliance</option>
+      <option value="e-bike">E-bike</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Item</th>
+          <th scope="col">Category</th>
+          <th scope="col" class="num">Cash price</th>
+          <th scope="col" class="num">Instalment price</th>
+          <th scope="col" class="num">Monthly</th>
+          <th scope="col" class="num">Stock</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No items match. Add your first inventory item to get started.</div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">Mr. Twelve — demo storefront. Data is saved in this browser only.</div>
+</footer>
+
+<script src="../js/store.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const rows = document.getElementById("rows");
+  const empty = document.getElementById("empty");
+  const search = document.getElementById("search");
+  const category = document.getElementById("category");
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    const cat = category.value;
+    const items = MT.getItems().filter(it =>
+      (!cat || it.category === cat) &&
+      (!q || (it.name + " " + it.category + " " + (it.type || "")).toLowerCase().includes(q))
+    );
+    rows.innerHTML = "";
+    if (!items.length) { empty.hidden = false; return; }
+    empty.hidden = true;
+    for (const it of items) {
+      const tr = document.createElement("tr");
+      const monthly = Math.round(it.instalmentPrice / 12);
+      tr.innerHTML =
+        "<td><strong></strong><br><small class='hint'></small></td>" +
+        "<td>" + it.category + "</td>" +
+        "<td class='num money'>" + MT.formatMoney(it.cashPrice) + "</td>" +
+        "<td class='num money'>" + MT.formatMoney(it.instalmentPrice) + "</td>" +
+        "<td class='num money'>" + MT.formatMoney(monthly) + "</td>" +
+        "<td class='num'>" + it.stock + "</td>" +
+        "<td><div class='actions'></div></td>";
+      tr.querySelector("strong").textContent = it.name;
+      tr.querySelector("small").textContent = it.type || "";
+      const actions = tr.querySelector(".actions");
+
+      const edit = document.createElement("a");
+      edit.className = "btn btn-ghost"; edit.href = "add-item.html?id=" + it.id; edit.textContent = "Edit";
+      actions.appendChild(edit);
+
+      const del = document.createElement("button");
+      del.className = "btn btn-danger"; del.type = "button"; del.textContent = "Delete";
+      del.addEventListener("click", () => {
+        if (confirmAction("Delete " + it.name + " from inventory?")) {
+          MT.deleteItem(it.id); render(); MT.toast("Item deleted");
+        }
+      });
+      actions.appendChild(del);
+      rows.appendChild(tr);
+    }
+  }
+  search.addEventListener("input", render);
+  category.addEventListener("change", render);
+  render();
+});
+</script>
+</body>
+</html>

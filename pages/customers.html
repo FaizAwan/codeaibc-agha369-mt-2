@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer ledger — Mr. Twelve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <button class="nav-toggle" aria-label="Open menu">Menu</button>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="inventory.html">Inventory</a></li>
+        <li><a href="add-item.html">Add item</a></li>
+        <li><a href="customers.html">Customers</a></li>
+        <li><a href="add-customer.html">New sale</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="container section">
+  <div class="section-head">
+    <div>
+      <h1>Customer ledger</h1>
+      <p>Every sale with prices, profit and how much is still owed.</p>
+    </div>
+    <a class="btn btn-primary" href="add-customer.html">Record a sale</a>
+  </div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="toolbar">
+    <label for="search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search customers</label>
+    <input type="text" id="search" placeholder="Search by customer or item">
+    <select id="filter" aria-label="Filter by payment status">
+      <option value="">All sales</option>
+      <option value="cash">Cash sales</option>
+      <option value="instalment">Instalment sales</option>
+      <option value="open">Instalment — outstanding</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Customer</th>
+          <th scope="col">Date</th>
+          <th scope="col">Item</th>
+          <th scope="col">Mode</th>
+          <th scope="col" class="num">Cash price</th>
+          <th scope="col" class="num">Instalment price</th>
+          <th scope="col" class="num">Total profit</th>
+          <th scope="col" class="num">Monthly profit</th>
+          <th scope="col" class="num">Instalments received</th>
+          <th scope="col" class="num">Balance instalments</th>
+          <th scope="col" class="num">Balance amount</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No sales recorded yet. Use “Record a sale” to add the first customer.</div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">Mr. Twelve — demo storefront. Data is saved in this browser only.</div>
+</footer>
+
+<script src="../js/store.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const rows = document.getElementById("rows");
+  const empty = document.getElementById("empty");
+  const search = document.getElementById("search");
+  const filter = document.getElementById("filter");
+  const summary = document.getElementById("summary");
+
+  function matches(sale, c) {
+    if (c === "cash" && sale.mode !== "cash") return false;
+    if (c === "instalment" && sale.mode !== "instalment") return false;
+    if (c === "open" && (sale.mode !== "instalment" || MT.calc(sale).balanceInstalments === 0)) return false;
+    return true;
+  }
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    const c = filter.value;
+    const all = MT.getSales();
+    const sales = all.filter(s => matches(s, c) &&
+      (!q || (s.customer + " " + s.itemName).toLowerCase().includes(q)));
+
+    // summary cards from real data
+    const totalProfit = all.reduce((sum, s) => sum + MT.calc(s).totalProfit, 0);
+    const received = all.reduce((sum, s) => {
+      const k = MT.calc(s);
+      return sum + (s.mode === "cash" ? s.cashPrice : k.received * k.monthly);
+    }, 0);
+    const outstanding = all.reduce((sum, s) => sum + MT.calc(s).balanceAmount, 0);
+    summary.innerHTML = "";
+    [["Sales recorded", all.length], ["Profit booked", MT.formatMoney(totalProfit)],
+     ["Amount received", MT.formatMoney(received)], ["Outstanding balance", MT.formatMoney(outstanding)]]
+      .forEach(([label, val]) => {
+        const d = document.createElement("div");
+        d.className = "card";
+        const s = document.createElement("strong"); s.textContent = val;
+        const sm = document.createElement("small"); sm.textContent = label;
+        d.append(s, sm); summary.appendChild(d);
+      });
+
+    rows.innerHTML = "";
+    if (!sales.length) { empty.hidden = false; return; }
+    empty.hidden = true;
+
+    for (const sale of sales) {
+      const k = MT.calc(sale);
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><strong></strong></td>" +
+        "<td></td>" +
+        "<td></td>" +
+        "<td><span class='badge'></span></td>" +
+        "<td class='num money'></td>" +
+        "<td class='num money'></td>" +
+        "<td class='num money pos'></td>" +
+        "<td class='num money pos'></td>" +
+        "<td class='num'></td>" +
+        "<td class='num'></td>" +
+        "<td class='num money'></td>" +
+        "<td><div class='actions'></div></td>";
+      const cells = tr.querySelectorAll("td");
+      cells[0].querySelector("strong").textContent = sale.customer;
+      cells[1].textContent = sale.date;
+      cells[2].textContent = sale.itemName;
+      const badge = cells[3].querySelector(".badge");
+      if (sale.mode === "cash") { badge.textContent = "cash"; badge.classList.add("done"); }
+      else { badge.textContent = k.balanceInstalments === 0 ? "12 of 12 paid" : k.received + " of 12 paid"; badge.classList.add(k.balanceInstalments === 0 ? "done" : "part"); }
+      cells[4].textContent = MT.formatMoney(sale.cashPrice);
+      cells[5].textContent = sale.mode === "cash" ? "—" : MT.formatMoney(sale.instalmentPrice);
+      cells[6].textContent = MT.formatMoney(k.totalProfit);
+      cells[7].textContent = sale.mode === "cash" ? "—" : MT.formatMoney(k.monthlyProfit);
+      cells[8].textContent = sale.mode === "cash" ? "—" : k.received + " of 12";
+      cells[9].textContent = sale.mode === "cash" ? "—" : k.balanceInstalments;
+      cells[10].textContent = sale.mode === "cash" ? "—" : MT.formatMoney(k.balanceAmount);
+
+      const actions = cells[11].querySelector(".actions");
+      if (sale.mode === "instalment" && k.balanceInstalments > 0) {
+        const pay = document.createElement("button");
+        pay.className = "btn btn-ghost"; pay.type = "button"; pay.textContent = "+1 instalment";
+        pay.addEventListener("click", () => {
+          sale.instalmentsReceived = Math.min(12, sale.instalmentsReceived + 1);
+          MT.saveSale(sale); render(); MT.toast("Instalment recorded for " + sale.customer);
+        });
+        actions.appendChild(pay);
+      }
+      const del = document.createElement("button");
+      del.className = "btn btn-danger"; del.type = "button"; del.textContent = "Delete";
+      del.addEventListener("click", () => {
+        if (confirmAction("Delete the sale record for " + sale.customer + "?")) {
+          MT.deleteSale(sale.id); render(); MT.toast("Sale record deleted");
+        }
+      });
+      actions.appendChild(del);
+      rows.appendChild(tr);
+    }
+  }
+  search.addEventListener("input", render);
+  filter.addEventListener("change", render);
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record a sale — Mr. Twelve</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-row">
+    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <button class="nav-toggle" aria-label="Open menu">Menu</button>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="inventory.html">Inventory</a></li>
+        <li><a href="add-item.html">Add item</a></li>
+        <li><a href="customers.html">Customers</a></li>
+        <li><a href="add-customer.html">New sale</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main class="container section" style="max-width:720px">
+  <h1>Record a sale</h1>
+  <p>Customer, item, date and prices. Profit and balances are worked out for you.</p>
+
+  <form id="saleForm" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label for="customer">Customer name</label>
+        <input type="text" id="customer" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="date">Date of purchase</label>
+        <input type="date" id="date" required>
+      </div>
+      <div class="field">
+        <label for="item">Item from inventory</label>
+        <select id="item"></select>
+        <p class="hint">Or type a name below if it is not in inventory.</p>
+      </div>
+      <div class="field">
+        <label for="itemName">Item name (if not listed)</label>
+        <input type="text" id="itemName" maxlength="80" placeholder="Leave empty to use the selection above">
+      </div>
+      <div class="field">
+        <label for="mode">Payment mode</label>
+        <select id="mode">
+          <option value="instalment">Twelve instalments</option>
+          <option value="cash">Cash</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cashPrice">Cash price (Rs)</label>
+        <input type="number" id="cashPrice" min="0" step="1" required>
+      </div>
+      <div class="field">
+        <label for="instalmentPrice">Instalment price (Rs, total of 12 months)</label>
+        <input type="number" id="instalmentPrice" min="0" step="1" required>
+      </div>
+      <div class="field">
+        <label for="instalmentsReceived">Instalments received so far</label>
+        <input type="number" id="instalmentsReceived" min="0" max="12" step="1" value="0" required>
+      </div>
+    </div>
+    <p class="hint" id="preview"></p>
+    <p class="hint" id="error" style="color:var(--error)" hidden></p>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Save sale</button>
+      <a class="btn btn-ghost" href="customers.html">Cancel</a>
+    </div>
+  </form>
+</main>
+
+<footer class="site-footer">
+  <div class="container">Mr. Twelve — demo storefront. Data is saved in this browser only.</div>
+</footer>
+
+<script src="../js/store.js"></script>
+<script src="../js/ui.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("saleForm");
+  const itemSel = document.getElementById("item");
+  const error = document.getElementById("error");
+  const preview = document.getElementById("preview");
+  const dateInput = document.getElementById("date");
+  dateInput.value = new Date().toISOString().slice(0, 10);
+
+  const items = MT.getItems();
+  if (!items.length) {
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "No inventory items yet — type the item name below";
+    itemSel.appendChild(opt);
+  } else {
+    items.forEach(it => {
+      const opt = document.createElement("option");
+      opt.value = it.id;
+      opt.textContent = it.name + " — cash " + MT.formatMoney(it.cashPrice) + ", instalments " + MT.formatMoney(it.instalmentPrice);
+      itemSel.appendChild(opt);
+    });
+    itemSel.addEventListener("change", fillPrices);
+    fillPrices();
+  }
+
+  function fillPrices() {
+    const it = MT.findItem(itemSel.value);
+    if (it) {
+      document.getElementById("cashPrice").value = it.cashPrice;
+      document.getElementById("instalmentPrice").value = it.instalmentPrice;
+      showPreview();
+    }
+  }
+
+  function showPreview() {
+    const cash = +document.getElementById("cashPrice").value;
+    const inst = +document.getElementById("instalmentPrice").value;
+    const rec = +document.getElementById("instalmentsReceived").value;
+    const sale = { cashPrice: cash, instalmentPrice: inst, instalmentsReceived: rec };
+    const k = MT.calc(sale);
+    preview.textContent = "Monthly instalment " + MT.formatMoney(k.monthly) +
+      " · total profit " + MT.formatMoney(k.totalProfit) +
+      " · monthly profit " + MT.formatMoney(k.monthlyProfit) +
+      " · balance " + k.balanceInstalments + " instalments = " + MT.formatMoney(k.balanceAmount);
+  }
+  form.addEventListener("input", showPreview);
+  showPreview();
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const selected = MT.findItem(itemSel.value);
+    const itemName = document.getElementById("itemName").value.trim() || (selected ? selected.name : "");
+    const mode = document.getElementById("mode").value;
+    const sale = {
+      id: null,
+      customer: document.getElementById("customer").value.trim(),
+      date: dateInput.value,
+      itemId: selected ? selected.id : null,
+      itemName: itemName,
+      mode: mode,
+      cashPrice: Math.round(+document.getElementById("cashPrice").value) || 0,
+      instalmentPrice: Math.round(+document.getElementById("instalmentPrice").value) || 0,
+      instalmentsReceived: mode === "cash" ? 12 : (parseInt(document.getElementById("instalmentsReceived").value, 10) || 0)
+    };
+    if (!sale.customer) { error.hidden = false; error.textContent = "Please enter the customer name."; return; }
+    if (!sale.date) { error.hidden = false; error.textContent = "Please choose the date of purchase."; return; }
+    if (!sale.itemName) { error.hidden = false; error.textContent = "Please pick an item from inventory or type its name."; return; }
+    if (sale.instalmentPrice < sale.cashPrice) { error.hidden = false; error.textContent = "Instalment price should be at least the cash price."; return; }
+    error.hidden = true;
+    MT.saveSale(sale);
+    if (selected && selected.stock > 0) {
+      selected.stock -= 1;
+      MT.saveItem(selected);
+    }
+    MT.toast("Sale saved for " + sale.customer);
+    location.href = "customers.html";
+  });
+});
+</script>
+</body>
+</html>
