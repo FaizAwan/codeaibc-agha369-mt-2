@@ -1,4 +1,4 @@
-/* Data layer: localStorage-backed "database" for inventory and customer sales. */
+/* Data layer: localStorage-backed store for inventory and sales (browser-only demo). */
 const MT = {
   KEY_ITEMS: "mrtwelve_items",
   KEY_SALES: "mrtwelve_sales",
@@ -40,7 +40,7 @@ const MT = {
   },
   findItem(id) { return MT.getItems().find(x => x.id === id) || null; },
 
-  // ---- customer sales ----
+  // ---- sales ----
   getSales() { return MT.read(MT.KEY_SALES, []); },
   saveSale(sale) {
     const sales = MT.getSales();
@@ -57,24 +57,23 @@ const MT = {
     MT.write(MT.KEY_SALES, MT.getSales().filter(x => x.id !== id));
   },
 
-  /* Profit maths for one sale.
-     totalProfit = instalment total price - cash price
+  /* Money maths for one sale.
+     monthly = instalmentPrice / 12
+     totalProfit = instalmentPrice - cashPrice
      monthlyProfit = totalProfit / 12
      balanceInstalments = 12 - received
-     balanceAmount = balanceInstalments * monthly instalment */
+     balanceAmount = balanceInstalments * monthly */
   calc(sale) {
     const monthly = Math.round(sale.instalmentPrice / 12);
     const totalProfit = sale.instalmentPrice - sale.cashPrice;
     const monthlyProfit = Math.round(totalProfit / 12);
-    const received = Math.min(Math.max(sale.instalmentsReceived, 0), 12);
+    const received = Math.min(Math.max(sale.instalmentsReceived || 0, 0), 12);
     const balanceInstalments = 12 - received;
     const balanceAmount = balanceInstalments * monthly;
     return { monthly, totalProfit, monthlyProfit, received, balanceInstalments, balanceAmount };
   },
 
-  formatMoney(n) {
-    return "Rs " + Number(n || 0).toLocaleString("en-PK");
-  },
+  formatMoney(n) { return "Rs " + Number(n || 0).toLocaleString("en-PK"); },
 
   toast(msg) {
     let t = document.querySelector(".toast");

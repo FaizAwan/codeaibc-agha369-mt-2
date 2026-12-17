@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventory — Mr. Twelve</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-row">
-    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <a class="brand" href="../index.html"><span class="mark">12</span>Mr. Twelve</a>
     <button class="nav-toggle" aria-label="Open menu">Menu</button>
     <nav class="site-nav" aria-label="Main">
       <ul>
@@ -35,7 +35,7 @@
   </div>
 
   <div class="toolbar">
-    <label class="visually-hidden" for="search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search items</label>
+    <label class="visually-hidden" for="search">Search items</label>
     <input type="text" id="search" placeholder="Search by name, category or type">
     <select id="category" aria-label="Filter by category">
       <option value="">All categories</option>
@@ -91,16 +91,22 @@ document.addEventListener("DOMContentLoaded", () => {
       const monthly = Math.round(it.instalmentPrice / 12);
       tr.innerHTML =
         "<td><strong></strong><br><small class='hint'></small></td>" +
-        "<td>" + it.category + "</td>" +
-        "<td class='num money'>" + MT.formatMoney(it.cashPrice) + "</td>" +
-        "<td class='num money'>" + MT.formatMoney(it.instalmentPrice) + "</td>" +
-        "<td class='num money'>" + MT.formatMoney(monthly) + "</td>" +
-        "<td class='num'>" + it.stock + "</td>" +
+        "<td></td>" +
+        "<td class='num money'></td>" +
+        "<td class='num money'></td>" +
+        "<td class='num money'></td>" +
+        "<td class='num'></td>" +
         "<td><div class='actions'></div></td>";
-      tr.querySelector("strong").textContent = it.name;
-      tr.querySelector("small").textContent = it.type || "";
-      const actions = tr.querySelector(".actions");
+      const cells = tr.querySelectorAll("td");
+      cells[0].querySelector("strong").textContent = it.name;
+      cells[0].querySelector("small").textContent = it.type || "";
+      cells[1].textContent = it.category;
+      cells[2].textContent = MT.formatMoney(it.cashPrice);
+      cells[3].textContent = MT.formatMoney(it.instalmentPrice);
+      cells[4].textContent = MT.formatMoney(monthly);
+      cells[5].textContent = it.stock;
 
+      const actions = cells[6].querySelector(".actions");
       const edit = document.createElement("a");
       edit.className = "btn btn-ghost"; edit.href = "add-item.html?id=" + it.id; edit.textContent = "Edit";
       actions.appendChild(edit);

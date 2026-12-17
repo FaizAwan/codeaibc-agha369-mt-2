@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Customer ledger — Mr. Twelve</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-row">
-    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <a class="brand" href="../index.html"><span class="mark">12</span>Mr. Twelve</a>
     <button class="nav-toggle" aria-label="Open menu">Menu</button>
     <nav class="site-nav" aria-label="Main">
       <ul>
@@ -37,7 +37,7 @@
   <div class="summary" id="summary"></div>
 
   <div class="toolbar">
-    <label for="search" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search customers</label>
+    <label class="visually-hidden" for="search">Search customers</label>
     <input type="text" id="search" placeholder="Search by customer or item">
     <select id="filter" aria-label="Filter by payment status">
       <option value="">All sales</option>
@@ -99,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const sales = all.filter(s => matches(s, c) &&
       (!q || (s.customer + " " + s.itemName).toLowerCase().includes(q)));
 
-    // summary cards from real data
+    // summary from real data
     const totalProfit = all.reduce((sum, s) => sum + MT.calc(s).totalProfit, 0);
     const received = all.reduce((sum, s) => {
       const k = MT.calc(s);
@@ -143,7 +143,10 @@ document.addEventListener("DOMContentLoaded", () => {
       cells[2].textContent = sale.itemName;
       const badge = cells[3].querySelector(".badge");
       if (sale.mode === "cash") { badge.textContent = "cash"; badge.classList.add("done"); }
-      else { badge.textContent = k.balanceInstalments === 0 ? "12 of 12 paid" : k.received + " of 12 paid"; badge.classList.add(k.balanceInstalments === 0 ? "done" : "part"); }
+      else {
+        badge.textContent = k.balanceInstalments === 0 ? "12 of 12 paid" : k.received + " of 12 paid";
+        badge.classList.add(k.balanceInstalments === 0 ? "done" : "part");
+      }
       cells[4].textContent = MT.formatMoney(sale.cashPrice);
       cells[5].textContent = sale.mode === "cash" ? "—" : MT.formatMoney(sale.instalmentPrice);
       cells[6].textContent = MT.formatMoney(k.totalProfit);

@@ -1,16 +1,16 @@
 # Mr. Twelve
 
-A demo storefront and ledger for an outlet selling home appliances and electric bikes on cash or twelve equal monthly instalments.
+A storefront and ledger for an outlet selling home appliances (and e-bikes) on cash or twelve equal monthly instalments.
 
 ## Pages
 - `index.html` — landing page
 - `pages/inventory.html` — inventory list with search, category filter, edit and delete
 - `pages/add-item.html` — add or edit an inventory item (name, category, type, stock, cash price, instalment price)
-- `pages/customers.html` — customer ledger: cash price, instalment price, total profit, monthly profit, instalments received, balance instalments, balance amount; "+1 instalment" button to record a payment
-- `pages/add-customer.html` — record a sale (customer, date, item, prices, instalments received)
+- `pages/customers.html` — customer ledger with cash price, instalment price, total profit, monthly profit, instalments received, balance instalments, balance amount; "+1 instalment" records a payment
+- `pages/add-customer.html` — record a sale (customer, date, item, mode, prices, instalments received)
 
 ## Data
-Browser-only demo: data is stored in `localStorage`, so it stays in this browser only and is not shared with other visitors.
+Browser-only demo: data is stored in `localStorage`, so it stays in this browser only and is not shared with other visitors. Clearing browser data erases it.
 
 ## Calculations
 - monthly instalment = instalment price / 12

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Record a sale — Mr. Twelve</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="container header-row">
-    <a class="brand" href="../index.html">Mr. <span>Twelve</span></a>
+    <a class="brand" href="../index.html"><span class="mark">12</span>Mr. Twelve</a>
     <button class="nav-toggle" aria-label="Open menu">Menu</button>
     <nav class="site-nav" aria-label="Main">
       <ul>
@@ -25,9 +25,9 @@
   </div>
 </header>
 
-<main class="container section" style="max-width:720px">
+<main class="container section" style="max-width:760px">
   <h1>Record a sale</h1>
-  <p>Customer, item, date and prices. Profit and balances are worked out for you.</p>
+  <p style="margin-bottom:1.25rem">Customer, item, date and prices. Profit and balances are worked out for you.</p>
 
   <form id="saleForm" novalidate>
     <div class="form-grid">
@@ -118,10 +118,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showPreview() {
-    const cash = +document.getElementById("cashPrice").value;
-    const inst = +document.getElementById("instalmentPrice").value;
-    const rec = +document.getElementById("instalmentsReceived").value;
-    const sale = { cashPrice: cash, instalmentPrice: inst, instalmentsReceived: rec };
+    const sale = {
+      cashPrice: +document.getElementById("cashPrice").value,
+      instalmentPrice: +document.getElementById("instalmentPrice").value,
+      instalmentsReceived: +document.getElementById("instalmentsReceived").value
+    };
     const k = MT.calc(sale);
     preview.textContent = "Monthly instalment " + MT.formatMoney(k.monthly) +
       " · total profit " + MT.formatMoney(k.totalProfit) +
@@ -134,14 +135,13 @@ document.addEventListener("DOMContentLoaded", () => {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const selected = MT.findItem(itemSel.value);
-    const itemName = document.getElementById("itemName").value.trim() || (selected ? selected.name : "");
     const mode = document.getElementById("mode").value;
     const sale = {
       id: null,
       customer: document.getElementById("customer").value.trim(),
       date: dateInput.value,
       itemId: selected ? selected.id : null,
-      itemName: itemName,
+      itemName: document.getElementById("itemName").value.trim() || (selected ? selected.name : ""),
       mode: mode,
       cashPrice: Math.round(+document.getElementById("cashPrice").value) || 0,
       instalmentPrice: Math.round(+document.getElementById("instalmentPrice").value) || 0,
